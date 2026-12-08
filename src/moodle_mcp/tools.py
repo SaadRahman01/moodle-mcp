@@ -447,8 +447,11 @@ async def tool_plugin_types(docs: MoodleDocs) -> dict[str, Any]:
 
 # ---- get_version_info ----
 
+# Loose fallback: "Moodle 4.5 LTS" / "Moodle 4.5 (LTS)", or a bare "5.3 (LTS)"
+# as the releases table renders it.
 _VERSION_RE = re.compile(
-    r"Moodle\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?)(?:[^A-Za-z0-9]+(LTS))?",
+    r"Moodle\s+(?P<v1>[0-9]+\.[0-9]+(?:\.[0-9]+)?)(?:[^A-Za-z0-9]+(?P<lts1>LTS))?"
+    r"|(?P<v2>[0-9]+\.[0-9]+)\s*\((?P<lts2>LTS)\)",
     re.IGNORECASE,
 )
 
@@ -497,6 +500,19 @@ def parse_support_table(text: str) -> list[dict[str, Any]]:
     return rows
 
 
+def pick_current_lts(rows: list[dict[str, Any]], today: date | None = None) -> str | None:
+    """Newest LTS that has been released and still gets security fixes."""
+    today = today or date.today()
+    for r in rows:  # rows are sorted newest first
+        if not r["lts"]:
+            continue
+        released = _parse_release_date(r["released"])
+        security_ends = _parse_release_date(r["security_support_ends"])
+        if released and released <= today and security_ends and security_ends >= today:
+            return r["version"]
+    return None
+
+
 async def tool_version_info(docs: MoodleDocs) -> dict[str, Any]:
     try:
         html = await docs.fetch_full(RELEASES_URL)
@@ -510,8 +526,7 @@ async def tool_version_info(docs: MoodleDocs) -> dict[str, Any]:
 
     md = ["# Moodle version support", "", f"Source: {RELEASES_URL}", ""]
     if supported:
-        current_lts = next((r["version"] for r in supported if r["lts"]
-                            and r["receives_security_fixes"]), None)
+        current_lts = pick_current_lts(supported)
         if current_lts:
             md.append(f"Current LTS: **{current_lts}**")
             md.append("")
@@ -537,11 +552,11 @@ async def tool_version_info(docs: MoodleDocs) -> dict[str, Any]:
     versions: list[dict[str, Any]] = []
     seen_v: set[str] = set()
     for m in _VERSION_RE.finditer(excerpt):
-        v = m.group(1)
+        v = m.group("v1") or m.group("v2")
         if v in seen_v:
             continue
         seen_v.add(v)
-        versions.append({"version": v, "lts": bool(m.group(2))})
+        versions.append({"version": v, "lts": bool(m.group("lts1") or m.group("lts2"))})
         if len(versions) >= 8:
             break
     if versions:

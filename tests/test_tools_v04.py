@@ -206,6 +206,32 @@ async def test_version_info_falls_back_when_table_missing() -> None:
     assert "Support table not parsed" in result["markdown"]
 
 
+def test_pick_current_lts_skips_future_release() -> None:
+    from datetime import date
+    rows = tools.parse_support_table(SUPPORT_TEXT)
+    # Before 5.3 ships, 4.5 is still the current LTS.
+    assert tools.pick_current_lts(rows, today=date(2026, 6, 1)) == "4.5"
+    # Once 5.3 is released it takes over.
+    assert tools.pick_current_lts(rows, today=date(2026, 10, 5)) == "5.3"
+
+
+def test_pick_current_lts_none_when_all_lts_expired() -> None:
+    from datetime import date
+    rows = tools.parse_support_table(SUPPORT_TEXT)
+    assert tools.pick_current_lts(rows, today=date(2030, 1, 1)) is None
+
+
+@pytest.mark.asyncio
+async def test_version_info_fallback_detects_parenthesised_lts() -> None:
+    # Table markup unparseable (no dates), but rows still say "5.3 (LTS)".
+    docs = _FakeDocs(_page("Moodle 5.3 (LTS) is out. Moodle 5.2 is stable. 4.5 (LTS) too."))
+    result = await tools.tool_version_info(docs)  # type: ignore[arg-type]
+    by_version = {v["version"]: v for v in result["data"]["versions"]}
+    assert by_version["5.3"]["lts"] is True
+    assert by_version["5.2"]["lts"] is False
+    assert by_version["4.5"]["lts"] is True
+
+
 # ---- get_tracker_issue ----
 
 @pytest.mark.asyncio
