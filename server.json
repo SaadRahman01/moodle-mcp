@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
-      "identifier": "moodledev-mcp",
+      "identifier": "moodle-devtools-mcp",
       "version": "0.4.0",
       "runtimeHint": "uvx",
       "transport": { "type": "stdio" },

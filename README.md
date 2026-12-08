@@ -77,13 +77,13 @@ conditional GET, and `Retry-After` support.
 ## Install
 
 ```bash
-pipx install moodledev-mcp          # PyPI package name; the command is still `moodle-mcp`
+pipx install moodle-devtools-mcp    # PyPI package name; the command is still `moodle-mcp`
 # or, no install step:
-uvx --from moodledev-mcp moodle-mcp
+uvx --from moodle-devtools-mcp moodle-mcp
 ```
 
 > **Package name:** the PyPI name `moodle-mcp` belongs to an unrelated project.
-> This server is published as **`moodledev-mcp`**. Don't `pip install moodle-mcp`.
+> This server is published as **`moodle-devtools-mcp`**. Don't `pip install moodle-mcp`.
 
 Not on PyPI yet? Install straight from GitHub:
 
@@ -244,7 +244,7 @@ moodle-mcp --http --host 0.0.0.0 --port 8765
 
 Clients connect to `http://your-host:8765/mcp` (with or without a trailing
 slash — both are served directly, no redirect). The server needs `uvicorn`,
-which the MCP SDK already installs; `pip install 'moodledev-mcp[http]'` pins it
+which the MCP SDK already installs; `pip install 'moodle-devtools-mcp[http]'` pins it
 explicitly if you would rather not rely on that.
 
 There is no authentication layer — run it behind whatever your network
