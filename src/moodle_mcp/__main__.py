@@ -2,21 +2,32 @@
 
 Modes:
   (default)        run the stdio MCP server, ready for Claude/Cursor/Continue.
+  --http           serve over streamable HTTP instead of stdio.
   --check          run a sitemap + sample-page fetch, print diagnostics, exit.
   --clear-cache    delete the on-disk cache (~/.cache/moodle-mcp) and exit.
 
 Environment:
   MOODLE_URL, MOODLE_TOKEN        — enable Moodle Web Services tools
+  MOODLE_WS_ALLOWLIST             — comma-separated WS functions; when set,
+                                    only these may be called
+  MOODLE_WS_ALLOW_WRITES          — 1 to permit non-read WS functions
+                                    (default: reads only)
+  MOODLE_WS_ALLOW_INSECURE        — 1 to permit http:// or private hosts
   MOODLE_DOCS_ALGOLIA_APP_ID/_API_KEY/_INDEX — Algolia DocSearch fast-path
   MOODLE_MCP_PAGE_TTL             — page cache TTL in seconds (default 86400)
   MOODLE_MCP_SITEMAP_TTL          — sitemap cache TTL (default 86400)
+  MOODLE_MCP_PHPDOC_TTL           — phpdoc index TTL (default 604800)
+  MOODLE_MCP_CACHE_MAX_BYTES      — disk cache ceiling (default 256 MB)
+  MOODLE_MCP_RERANK_FETCH_MAX     — pages fetched per search (default 12)
   MOODLE_MCP_MAX_CONCURRENT       — fetch concurrency (default 6)
+  MOODLE_MCP_TIMEOUT              — HTTP timeout in seconds (default 15)
   XDG_CACHE_HOME                  — override cache directory base
 
 Examples:
   moodle-mcp --version
   MOODLE_MCP_PAGE_TTL=3600 moodle-mcp
   moodle-mcp --check --log-level DEBUG
+  moodle-mcp --http --host 0.0.0.0 --port 8765
 """
 from __future__ import annotations
 
@@ -29,7 +40,7 @@ import sys
 from . import __version__
 from .cache import DiskCache, default_cache_dir
 from .docs import MoodleDocs
-from .server import run
+from .server import run, run_http
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -55,6 +66,15 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
         help="Logging level (default: INFO).",
     )
+    http = p.add_argument_group("http transport")
+    http.add_argument(
+        "--http",
+        action="store_true",
+        help="Serve over streamable HTTP instead of stdio.",
+    )
+    http.add_argument("--host", default="127.0.0.1", help="HTTP bind host (default: 127.0.0.1).")
+    http.add_argument("--port", type=int, default=8765, help="HTTP port (default: 8765).")
+    http.add_argument("--path", default="/mcp", help="HTTP mount path (default: /mcp).")
     return p
 
 
@@ -115,7 +135,10 @@ def main() -> None:
     if args.check:
         sys.exit(asyncio.run(_diagnose()))
     with contextlib.suppress(KeyboardInterrupt):
-        asyncio.run(run())
+        if args.http:
+            asyncio.run(run_http(host=args.host, port=args.port, path=args.path))
+        else:
+            asyncio.run(run())
 
 
 if __name__ == "__main__":

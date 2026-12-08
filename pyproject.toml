@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "moodle-mcp"
-version = "0.3.0"
-description = "Model Context Protocol server for Moodle development — search moodledev.io docs from Claude, Cursor, Continue, or any MCP client."
+version = "0.4.0"
+description = "Model Context Protocol server for Moodle development — real PHP API signatures, moodledev.io docs, tracker issues, and live Moodle instance access from Claude, Cursor, Continue, or any MCP client."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [
@@ -13,8 +13,10 @@ authors = [
 ]
 requires-python = ">=3.10"
 keywords = [
-  "moodle", "moodle-plugin", "mcp", "model-context-protocol",
-  "claude", "cursor", "continue", "ai", "lms", "edtech"
+  "moodle", "moodle-plugin", "moodle-development", "mcp",
+  "model-context-protocol", "claude", "claude-code", "cursor", "continue",
+  "ai", "llm", "lms", "edtech", "phpdoc", "php-api", "webservices",
+  "documentation", "developer-tools"
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -33,6 +35,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+http = [
+  "uvicorn>=0.30",
+]
 dev = [
   "pytest>=7",
   "pytest-asyncio>=0.23",
@@ -49,6 +54,7 @@ moodle-mcp = "moodle_mcp.__main__:main"
 Homepage = "https://github.com/SaadRahman01/moodle-mcp"
 Repository = "https://github.com/SaadRahman01/moodle-mcp"
 Issues = "https://github.com/SaadRahman01/moodle-mcp/issues"
+Changelog = "https://github.com/SaadRahman01/moodle-mcp/blob/main/CHANGELOG.md"
 Companion = "https://github.com/SaadRahman01/claude-moodle-dev"
 
 [tool.hatch.build.targets.wheel]

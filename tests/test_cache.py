@@ -34,12 +34,12 @@ def test_corrupt_json_returns_none(tmp_path: Path) -> None:
 
 
 def test_is_fresh_respects_ttl(tmp_path: Path) -> None:
-    cache = DiskCache(tmp_path, default_ttl=0.01)
+    cache = DiskCache(tmp_path, default_ttl=0.5)
     cache.set("https://x", "b")
     entry = cache.get("https://x")
     assert entry is not None
     assert cache.is_fresh(entry) is True
-    time.sleep(0.02)
+    time.sleep(0.6)
     entry = cache.get("https://x")
     assert entry is not None
     assert cache.is_fresh(entry) is False

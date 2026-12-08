@@ -41,7 +41,7 @@ def test_validate_url_rejects_loopback() -> None:
 
 
 def test_validate_url_accepts_real_host() -> None:
-    with patch.object(ws, "_is_private_ip", return_value=False):
+    with patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
         assert ws.validate_url("https://moodle.example.com/").endswith(".com")
 
 
@@ -65,8 +65,8 @@ def test_flatten_handles_bool() -> None:
 async def test_call_raises_on_moodle_exception() -> None:
     with patch.object(ws, "MOODLE_URL", "https://moodle.example.com"), \
          patch.object(ws, "MOODLE_TOKEN", "abc"), \
-         patch.object(ws, "_is_private_ip", return_value=False):
-        respx.post("https://moodle.example.com/webservice/rest/server.php").mock(
+         patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
+        respx.post("https://93.184.216.34/webservice/rest/server.php").mock(
             return_value=httpx.Response(200, json={
                 "exception": "moodle_exception",
                 "errorcode": "invalidtoken",
@@ -83,8 +83,8 @@ async def test_call_raises_on_moodle_exception() -> None:
 async def test_call_returns_payload_on_success() -> None:
     with patch.object(ws, "MOODLE_URL", "https://moodle.example.com"), \
          patch.object(ws, "MOODLE_TOKEN", "abc"), \
-         patch.object(ws, "_is_private_ip", return_value=False):
-        respx.post("https://moodle.example.com/webservice/rest/server.php").mock(
+         patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
+        respx.post("https://93.184.216.34/webservice/rest/server.php").mock(
             return_value=httpx.Response(200, json={
                 "sitename": "Test Moodle",
                 "functions": [{"name": "core_course_get_courses", "version": "4.4"}],
@@ -100,8 +100,8 @@ async def test_call_returns_payload_on_success() -> None:
 async def test_list_functions_extracts_function_names() -> None:
     with patch.object(ws, "MOODLE_URL", "https://moodle.example.com"), \
          patch.object(ws, "MOODLE_TOKEN", "abc"), \
-         patch.object(ws, "_is_private_ip", return_value=False):
-        respx.post("https://moodle.example.com/webservice/rest/server.php").mock(
+         patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
+        respx.post("https://93.184.216.34/webservice/rest/server.php").mock(
             return_value=httpx.Response(200, json={
                 "functions": [
                     {"name": "fn_a", "version": "4.4"},
@@ -153,8 +153,8 @@ async def test_upcoming_deadlines_formats_and_sorts() -> None:
 
     with patch.object(ws, "MOODLE_URL", "https://moodle.example.com"), \
          patch.object(ws, "MOODLE_TOKEN", "abc"), \
-         patch.object(ws, "_is_private_ip", return_value=False):
-        route = respx.post("https://moodle.example.com/webservice/rest/server.php").mock(
+         patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
+        route = respx.post("https://93.184.216.34/webservice/rest/server.php").mock(
             return_value=httpx.Response(200, json={"events": [
                 _event(2, "Lista 2", _NOW + 86400),
                 _event(1, "Lista 1", _NOW - 3600, overdue=True),
@@ -189,8 +189,8 @@ async def test_upcoming_deadlines_empty() -> None:
 
     with patch.object(ws, "MOODLE_URL", "https://moodle.example.com"), \
          patch.object(ws, "MOODLE_TOKEN", "abc"), \
-         patch.object(ws, "_is_private_ip", return_value=False):
-        respx.post("https://moodle.example.com/webservice/rest/server.php").mock(
+         patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
+        respx.post("https://93.184.216.34/webservice/rest/server.php").mock(
             return_value=httpx.Response(200, json={"events": []})
         )
         docs = MoodleDocs()
@@ -213,8 +213,8 @@ async def test_upcoming_deadlines_pages_with_aftereventid() -> None:
     second = [_event(i, f"Item {i}", _NOW + i) for i in range(51, 61)]
     with patch.object(ws, "MOODLE_URL", "https://moodle.example.com"), \
          patch.object(ws, "MOODLE_TOKEN", "abc"), \
-         patch.object(ws, "_is_private_ip", return_value=False):
-        route = respx.post("https://moodle.example.com/webservice/rest/server.php").mock(
+         patch.object(ws, "_resolve", return_value=["93.184.216.34"]):
+        route = respx.post("https://93.184.216.34/webservice/rest/server.php").mock(
             side_effect=[
                 httpx.Response(200, json={"events": first, "lastid": 50}),
                 httpx.Response(200, json={"events": second, "lastid": 60}),
