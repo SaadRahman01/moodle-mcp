@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
-- **PyPI package renamed to `moodledev-mcp`.** `moodle-mcp` on PyPI is an
+- **PyPI package renamed to `moodle-devtools-mcp`.** `moodle-mcp` on PyPI is an
   unrelated project; `pip install moodle-mcp` never installed this server.
   The console command stays `moodle-mcp`, the import package stays `moodle_mcp`.
 
