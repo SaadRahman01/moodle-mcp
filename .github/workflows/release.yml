@@ -31,3 +31,10 @@ jobs:
       - name: Publish to PyPI
         if: ${{ vars.PUBLISH_TO_PYPI == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
+
+      - name: Publish to MCP Registry
+        if: ${{ vars.PUBLISH_TO_PYPI == 'true' && vars.PUBLISH_TO_MCP_REGISTRY == 'true' }}
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

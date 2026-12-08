@@ -31,3 +31,34 @@ def test_user_agent_tracks_major_minor() -> None:
 
     major_minor = ".".join(_pyproject_version().split(".")[:2])
     assert f"moodle-mcp/{major_minor}" in USER_AGENT
+
+
+def _pyproject_name() -> str:
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    m = re.search(r'^name\s*=\s*"([^"]+)"', text, re.M)
+    assert m, "no name in pyproject.toml"
+    return m.group(1)
+
+
+def _server_json() -> dict:
+    import json
+
+    return json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+
+
+def test_server_json_tracks_pyproject() -> None:
+    """MCP Registry metadata must point at the PyPI package we actually publish."""
+    data = _server_json()
+    assert data["version"] == _pyproject_version()
+    pkg = data["packages"][0]
+    assert pkg["registryType"] == "pypi"
+    assert pkg["identifier"] == _pyproject_name()
+    assert pkg["version"] == _pyproject_version()
+    assert pkg["transport"]["type"] == "stdio"
+    assert len(data["description"]) <= 100
+
+
+def test_readme_has_registry_ownership_marker() -> None:
+    """The registry verifies PyPI ownership via `mcp-name: <name>` in the README."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"<!-- mcp-name: {_server_json()['name']} -->" in readme
