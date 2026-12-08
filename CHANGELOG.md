@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **PyPI package renamed to `moodledev-mcp`.** `moodle-mcp` on PyPI is an
+  unrelated project; `pip install moodle-mcp` never installed this server.
+  The console command stays `moodle-mcp`, the import package stays `moodle_mcp`.
+
+### Added
+
+- `server.json` for the official MCP Registry
+  (`io.github.SaadRahman01/moodle-mcp`) + README ownership marker.
+- Release workflow publishes to the MCP Registry after PyPI (gated by
+  `vars.PUBLISH_TO_MCP_REGISTRY`).
+
 ### Fixed
 
 - `get_version_info`: "Current LTS" no longer names an LTS whose release date

@@ -1,5 +1,7 @@
 # moodle-mcp
 
+<!-- mcp-name: io.github.SaadRahman01/moodle-mcp -->
+
 > Model Context Protocol server for Moodle development. Plug into Claude Code, Claude Desktop, Cursor, Continue, Cline, or any MCP-capable assistant — real PHP API signatures, live `moodledev.io` docs, tracker issues, version support dates, and read-only access to your own Moodle instance, right in your editor.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -75,16 +77,18 @@ conditional GET, and `Retry-After` support.
 ## Install
 
 ```bash
-pipx install moodle-mcp
+pipx install moodledev-mcp          # PyPI package name; the command is still `moodle-mcp`
+# or, no install step:
+uvx --from moodledev-mcp moodle-mcp
 ```
 
-> Not on PyPI until the `v0.4.0` tag is pushed — the release workflow publishes
-> it. Until then, install from source:
+> **Package name:** the PyPI name `moodle-mcp` belongs to an unrelated project.
+> This server is published as **`moodledev-mcp`**. Don't `pip install moodle-mcp`.
+
+Not on PyPI yet? Install straight from GitHub:
 
 ```bash
-git clone https://github.com/SaadRahman01/moodle-mcp
-cd moodle-mcp
-pipx install .
+pipx install git+https://github.com/SaadRahman01/moodle-mcp
 ```
 
 ## Wire it up to your assistant
@@ -240,7 +244,7 @@ moodle-mcp --http --host 0.0.0.0 --port 8765
 
 Clients connect to `http://your-host:8765/mcp` (with or without a trailing
 slash — both are served directly, no redirect). The server needs `uvicorn`,
-which the MCP SDK already installs; `pip install 'moodle-mcp[http]'` pins it
+which the MCP SDK already installs; `pip install 'moodledev-mcp[http]'` pins it
 explicitly if you would rather not rely on that.
 
 There is no authentication layer — run it behind whatever your network

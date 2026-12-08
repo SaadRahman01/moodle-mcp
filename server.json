@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SaadRahman01/moodle-mcp",
+  "title": "Moodle developer docs",
+  "description": "Moodle dev docs, PHP API signatures, tracker issues and version support for AI coding assistants.",
+  "repository": {
+    "url": "https://github.com/SaadRahman01/moodle-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/SaadRahman01/moodle-mcp",
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "moodledev-mcp",
+      "version": "0.4.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "MOODLE_URL", "description": "Optional: https base URL of a Moodle site, enables web-service tools", "isRequired": false, "format": "string" },
+        { "name": "MOODLE_TOKEN", "description": "Optional: web-service token for MOODLE_URL", "isRequired": false, "isSecret": true, "format": "string" },
+        { "name": "MOODLE_WS_ALLOWLIST", "description": "Optional: comma-separated web-service functions allowed to be called", "isRequired": false, "format": "string" },
+        { "name": "MOODLE_WS_ALLOW_WRITES", "description": "Optional: set to 1 to allow write functions (dev sites only)", "isRequired": false, "format": "string" }
+      ]
+    }
+  ]
+}
