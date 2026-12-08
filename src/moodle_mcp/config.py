@@ -11,8 +11,10 @@ import os
 BASE_URL = "https://moodledev.io"
 SITEMAP_URL = f"{BASE_URL}/sitemap.xml"
 RELEASES_URL = f"{BASE_URL}/general/releases"
-TRACKER_BASE = "https://tracker.moodle.org"
-TRACKER_SEARCH = f"{TRACKER_BASE}/rest/api/2/search"
+# The Moodle tracker moved to Jira Cloud; tracker.moodle.org now 301s here.
+# Jira Cloud removed /rest/api/2/search (410 Gone) in favour of /rest/api/3/search/jql.
+TRACKER_BASE = "https://moodle.atlassian.net"
+TRACKER_SEARCH = f"{TRACKER_BASE}/rest/api/3/search/jql"
 USER_AGENT = "moodle-mcp/0.3 (+https://github.com/SaadRahman01/moodle-mcp)"
 
 def _float_env(name: str, default: float) -> float:

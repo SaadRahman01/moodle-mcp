@@ -8,6 +8,7 @@ import pytest
 import respx
 
 from moodle_mcp.cache import DiskCache
+from moodle_mcp.config import TRACKER_SEARCH
 from moodle_mcp.docs import MoodleDocs
 from moodle_mcp.tools import (
     tool_capability_docs,
@@ -182,7 +183,7 @@ async def test_tool_search_tracker(tmp_cache: DiskCache) -> None:
             }
         ]
     }
-    respx.get("https://tracker.moodle.org/rest/api/2/search").mock(
+    respx.get(TRACKER_SEARCH).mock(
         return_value=httpx.Response(200, json=payload)
     )
     async with MoodleDocs(cache=tmp_cache) as docs:
@@ -194,7 +195,7 @@ async def test_tool_search_tracker(tmp_cache: DiskCache) -> None:
 @pytest.mark.asyncio
 @respx.mock
 async def test_tool_search_tracker_handles_failure(tmp_cache: DiskCache) -> None:
-    respx.get("https://tracker.moodle.org/rest/api/2/search").mock(
+    respx.get(TRACKER_SEARCH).mock(
         return_value=httpx.Response(500)
     )
     async with MoodleDocs(cache=tmp_cache) as docs:
@@ -206,7 +207,7 @@ async def test_tool_search_tracker_handles_failure(tmp_cache: DiskCache) -> None
 @pytest.mark.asyncio
 @respx.mock
 async def test_tool_search_tracker_handles_429(tmp_cache: DiskCache) -> None:
-    respx.get("https://tracker.moodle.org/rest/api/2/search").mock(
+    respx.get(TRACKER_SEARCH).mock(
         return_value=httpx.Response(429, headers={"Retry-After": "60"})
     )
     async with MoodleDocs(cache=tmp_cache) as docs:
@@ -217,7 +218,7 @@ async def test_tool_search_tracker_handles_429(tmp_cache: DiskCache) -> None:
 @pytest.mark.asyncio
 @respx.mock
 async def test_tool_search_tracker_handles_401(tmp_cache: DiskCache) -> None:
-    respx.get("https://tracker.moodle.org/rest/api/2/search").mock(
+    respx.get(TRACKER_SEARCH).mock(
         return_value=httpx.Response(401, json={"errorMessages": ["unauthorized"]})
     )
     async with MoodleDocs(cache=tmp_cache) as docs:
@@ -234,7 +235,7 @@ async def test_tool_search_tracker_with_version_filter(tmp_cache: DiskCache) -> 
         captured["url"] = str(request.url)
         return httpx.Response(200, json={"issues": []})
 
-    respx.get("https://tracker.moodle.org/rest/api/2/search").mock(side_effect=respond)
+    respx.get(TRACKER_SEARCH).mock(side_effect=respond)
     async with MoodleDocs(cache=tmp_cache) as docs:
         await tool_search_tracker(
             docs, "x", limit=2,
@@ -242,3 +243,39 @@ async def test_tool_search_tracker_with_version_filter(tmp_cache: DiskCache) -> 
         )
     assert "affectedVersion" in captured["url"]
     assert "fixVersion" in captured["url"]
+
+
+def test_tracker_search_uses_jira_cloud_jql_endpoint() -> None:
+    # tracker.moodle.org redirects to Jira Cloud, where /rest/api/2/search is 410 Gone.
+    assert TRACKER_SEARCH == "https://moodle.atlassian.net/rest/api/3/search/jql"
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_tool_search_tracker_truncated_from_is_last(tmp_cache: DiskCache) -> None:
+    payload = {
+        "issues": [{"key": "MDL-1", "fields": {"summary": "s", "status": {"name": "Closed"}}}],
+        "nextPageToken": "abc",
+        "isLast": False,
+    }
+    respx.get(TRACKER_SEARCH).mock(return_value=httpx.Response(200, json=payload))
+    async with MoodleDocs(cache=tmp_cache) as docs:
+        out = await tool_search_tracker(docs, "x", limit=5)
+    assert out["data"]["truncated"] is True
+    assert out["data"]["issues"][0]["url"] == "https://moodle.atlassian.net/browse/MDL-1"
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_tool_search_tracker_escapes_quotes(tmp_cache: DiskCache) -> None:
+    captured: dict = {}
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        captured["jql"] = request.url.params.get("jql")
+        return httpx.Response(200, json={"issues": []})
+
+    respx.get(TRACKER_SEARCH).mock(side_effect=respond)
+    async with MoodleDocs(cache=tmp_cache) as docs:
+        await tool_search_tracker(docs, 'say "hello"', affects_version='4.4" OR x ~ "')
+    assert 'text ~ "say \\"hello\\""' in captured["jql"]
+    assert 'affectedVersion = "4.4\\" OR x ~ \\""' in captured["jql"]
