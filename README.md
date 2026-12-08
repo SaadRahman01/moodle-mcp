@@ -21,7 +21,7 @@ Eleven MCP tools, hardened to survive site redesigns:
 | `lookup_db_xmldb(query)` | Focused XMLDB / database schema search. |
 | `list_plugin_types()` | Table of every Moodle plugin type with one-line hints + docs URL. |
 | `get_version_info()` | Current Moodle versions parsed from `/general/releases`. |
-| `search_tracker(query, limit=5, affects_version?, fix_version?)` | Issue search against `tracker.moodle.org` (Jira), now with version filters. |
+| `search_tracker(query, limit=5, affects_version?, fix_version?)` | Issue search against the Moodle tracker (Jira Cloud, `moodle.atlassian.net`), now with version filters. |
 | `list_ws_functions()` | List Moodle Web Services functions available to the configured instance token. Requires `MOODLE_URL` + `MOODLE_TOKEN`. |
 | `list_upcoming_deadlines(days=30, overdue_days=7, limit=50)` | Read-only list of your pending activities (Dashboard timeline): due date, course, activity, link, overdue flag. Requires `MOODLE_URL` + `MOODLE_TOKEN`. |
 | `call_ws_function(function, args)` | Invoke a Moodle WS function against a real instance. SSRF-guarded, function-name allowlisted, refuses private/loopback hosts unless explicitly overridden. |

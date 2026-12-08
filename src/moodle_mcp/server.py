@@ -199,7 +199,7 @@ TOOLS: list[Tool] = [
     _make_tool(
         "search_tracker",
         (
-            "Search tracker.moodle.org (Jira) for issues matching the query. "
+            "Search the Moodle tracker (Jira Cloud, moodle.atlassian.net) for issues matching the query. "
             "Returns key, status, resolution, last-updated, and affected/fix "
             "versions. Use when the user asks about known bugs, MDL-XXXX "
             "tickets, or feature requests. Optional version filters scope the "
@@ -391,7 +391,7 @@ PROMPTS: list[Prompt] = [
     ),
     Prompt(
         name="diagnose-mdl",
-        description="Triage a tracker.moodle.org issue (MDL-XXXXX) — summary, status, fix versions, workaround hints.",
+        description="Triage a Moodle tracker issue (MDL-XXXXX) — summary, status, fix versions, workaround hints.",
         arguments=[
             PromptArgument(
                 name="issue_key",

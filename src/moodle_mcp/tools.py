@@ -15,7 +15,7 @@ from urllib.parse import urlparse, urlunparse
 import httpx
 
 from . import ws
-from .config import BASE_URL, MAX_QUERY_LEN, RELEASES_URL, TRACKER_SEARCH
+from .config import BASE_URL, MAX_QUERY_LEN, RELEASES_URL, TRACKER_BASE, TRACKER_SEARCH
 from .docs import (
     DocHit,
     MoodleDocs,
@@ -295,6 +295,15 @@ async def tool_version_info(docs: MoodleDocs) -> dict[str, Any]:
 
 # ---- search_tracker ----
 
+def _jql_quote(value: str) -> str:
+    """Escape a value for embedding in a double-quoted JQL string literal.
+
+    Jira treats backslash and double-quote as special inside quoted strings; an
+    unescaped quote breaks the query or lets the caller append JQL clauses.
+    """
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
 async def tool_search_tracker(
     docs: MoodleDocs,
     query: str,
@@ -304,11 +313,11 @@ async def tool_search_tracker(
 ) -> dict[str, Any]:
     assert docs._client is not None
     query = (query or "")[:MAX_QUERY_LEN]
-    jql_parts = [f'text ~ "{query}"']
+    jql_parts = [f'text ~ "{_jql_quote(query)}"']
     if affects_version:
-        jql_parts.append(f'affectedVersion = "{affects_version}"')
+        jql_parts.append(f'affectedVersion = "{_jql_quote(affects_version)}"')
     if fix_version:
-        jql_parts.append(f'fixVersion = "{fix_version}"')
+        jql_parts.append(f'fixVersion = "{_jql_quote(fix_version)}"')
     params = {
         "jql": " AND ".join(jql_parts) + " ORDER BY updated DESC",
         "fields": "summary,status,resolution,components,updated,versions,fixVersions",
@@ -329,7 +338,7 @@ async def tool_search_tracker(
         f = issue.get("fields", {})
         rows.append({
             "key": issue.get("key"),
-            "url": f"https://tracker.moodle.org/browse/{issue.get('key')}",
+            "url": f"{TRACKER_BASE}/browse/{issue.get('key')}",
             "summary": f.get("summary"),
             "status": (f.get("status") or {}).get("name"),
             "resolution": (f.get("resolution") or {}).get("name"),
@@ -342,7 +351,7 @@ async def tool_search_tracker(
             "markdown": f"No tracker results for `{query}`.",
             "data": {"issues": [], "truncated": False},
         }
-    md = [f"# tracker.moodle.org results for `{query}`", ""]
+    md = [f"# Moodle tracker results for `{query}`", ""]
     for r in rows:
         md.append(f"### {r['key']} — {r['summary']}")
         md.append(r["url"])
@@ -353,7 +362,8 @@ async def tool_search_tracker(
         if r["fix_versions"]:
             md.append(f"Fix versions: {', '.join(r['fix_versions'])}")
         md.append("")
-    truncated = len(rows) >= int(params["maxResults"])
+    # /search/jql pages by nextPageToken and reports isLast instead of total.
+    truncated = payload.get("isLast") is False or len(rows) >= int(params["maxResults"])
     return {
         "markdown": "\n".join(md).rstrip(),
         "data": {"issues": rows, "truncated": truncated},
