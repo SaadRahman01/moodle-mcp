@@ -37,6 +37,7 @@ from .config import (
     MAX_QUERY_LEN,
     MAX_RETRIES,
     PAGE_TTL,
+    RERANK_FETCH_MAX,
     SITEMAP_TTL,
     SITEMAP_URL,
     USER_AGENT,
@@ -200,6 +201,11 @@ class MoodleDocs:
         self._fetch_sem = asyncio.Semaphore(MAX_CONCURRENT_FETCHES)
 
     async def __aenter__(self) -> MoodleDocs:
+        await self.ensure_open()
+        return self
+
+    async def ensure_open(self) -> httpx.AsyncClient:
+        """Open the HTTP client if it is not already, and return it."""
         if self._client is None:
             self._client = httpx.AsyncClient(
                 headers={"User-Agent": USER_AGENT},
@@ -207,7 +213,14 @@ class MoodleDocs:
                 follow_redirects=True,
                 http2=True,
             )
-        return self
+        return self._client
+
+    @property
+    def client(self) -> httpx.AsyncClient:
+        """The open HTTP client. Raises if used before `ensure_open`."""
+        if self._client is None:
+            raise RuntimeError("MoodleDocs client is not open — call ensure_open() first.")
+        return self._client
 
     async def __aexit__(self, *exc: object) -> None:
         if self._owns_client and self._client is not None:
@@ -221,7 +234,7 @@ class MoodleDocs:
         cached = self._cache.get(url, ttl=ttl)
         if cached is not None and self._cache.is_fresh(cached, ttl=ttl):
             return cached.body
-        assert self._client is not None
+        client = self.client
         headers: dict[str, str] = {}
         if cached is not None:
             if cached.etag:
@@ -233,7 +246,7 @@ class MoodleDocs:
         for attempt in range(MAX_RETRIES):
             try:
                 async with self._fetch_sem:
-                    resp = await self._client.get(url, headers=headers)
+                    resp = await client.get(url, headers=headers)
                 if resp.status_code == 304 and cached is not None:
                     self._cache.set(
                         url, cached.body,
@@ -347,26 +360,31 @@ class MoodleDocs:
         qtok = _expand_synonyms(base_tokens)
         phrases = _extract_phrases(query)
 
+        # The reranker only sees pages that were actually fetched, so fetch a
+        # window wider than the caller asked for and let reranking decide which
+        # of those survive. Slicing to `limit` first would make reranking a
+        # no-op reordering of an already-final list.
+        want = offset + limit
+        window = max(want, min(want * 2, RERANK_FETCH_MAX))
+
         # Try Algolia fast-path first if configured.
-        algolia_hits = await self._algolia_recall(query, limit + offset, version)
+        algolia_hits = await self._algolia_recall(query, window, version)
         if algolia_hits:
             pool: list[tuple[float, str]] = [(h.score, h.url) for h in algolia_hits]
             algolia_by_url = {h.url: h for h in algolia_hits}
         else:
-            pool = self._candidates(qtok, limit + offset, version)
+            pool = self._candidates(qtok, window, version)
             algolia_by_url = {}
 
-        if offset:
-            pool = pool[offset:]
-        top = pool[:limit]
-        if not top:
+        candidates = pool[:window]
+        if not candidates:
             return []
         excerpts = await asyncio.gather(
-            *(self._fetch_excerpt(u) for _, u in top),
+            *(self._fetch_excerpt(u) for _, u in candidates),
             return_exceptions=True,
         )
         hits: list[DocHit] = []
-        for (score, url), result in zip(top, excerpts, strict=False):
+        for (score, url), result in zip(candidates, excerpts, strict=False):
             title: str
             excerpt: str
             headings: tuple[str, ...]
@@ -402,12 +420,13 @@ class MoodleDocs:
                 headings=headings,
             ))
         hits.sort(key=lambda h: -h.score)
+        page = hits[offset : offset + limit]
         log.info(
-            "search %r -> %d hits in %.0fms (algolia=%s, version=%s)",
-            query, len(hits), (time.monotonic() - t0) * 1000,
+            "search %r -> %d/%d hits in %.0fms (algolia=%s, version=%s)",
+            query, len(page), len(hits), (time.monotonic() - t0) * 1000,
             bool(algolia_hits), version or "any",
         )
-        return hits
+        return page
 
     async def _algolia_recall(
         self, query: str, limit: int, version: str | None,

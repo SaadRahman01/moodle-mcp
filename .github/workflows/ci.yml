@@ -47,6 +47,11 @@ jobs:
           moodle-mcp --version
           moodle-mcp --help
 
+      - name: Build package
+        run: |
+          pip install build
+          python -m build
+
   live-smoke:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

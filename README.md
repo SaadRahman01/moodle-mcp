@@ -1,6 +1,6 @@
 # moodle-mcp
 
-> Model Context Protocol server for Moodle development. Plug into Claude Desktop, Cursor, Continue, Cline, or any MCP-capable assistant — get live `moodledev.io` documentation lookups right in your editor.
+> Model Context Protocol server for Moodle development. Plug into Claude Code, Claude Desktop, Cursor, Continue, Cline, or any MCP-capable assistant — real PHP API signatures, live `moodledev.io` docs, tracker issues, version support dates, and read-only access to your own Moodle instance, right in your editor.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -10,61 +10,76 @@ Companion to [`claude-moodle-dev`](https://github.com/SaadRahman01/claude-moodle
 
 ## What you get
 
-Eleven MCP tools, hardened to survive site redesigns:
+Thirteen MCP tools, hardened to survive site redesigns.
+
+**The one that changes your day:** `lookup_php_api` returns the *real* PHP
+signature and docblock from `phpdoc.moodledev.io` — 12,000+ classes, every
+method, and Moodle's global functions. `moodledev.io` explains concepts; it
+does not tell you what `moodle_database::get_records_sql` actually takes.
+
+```
+> what does get_records_sql take?
+
+moodle_database::get_records_sql($sql, ?array $params = null,
+                                 $limitfrom = 0, $limitnum = 0)  abstract
+
+Get a number of records as an array of objects using a SQL statement.
+  string $sql        the SQL select query to execute. The first column of this
+                     SELECT statement must be a unique value...
+  array  $params     array of sql parameters
+  int    $limitfrom  return a subset of records, starting at this point
+  int    $limitnum   return a subset comprising this many records in total
+Returns: array of objects indexed by first column
+```
+
+### Documentation & API reference
 
 | Tool | Purpose |
 |------|---------|
-| `search_moodle_docs(query, limit=5, offset=0, version?)` | Search `moodledev.io`. Synonym expansion, quoted-phrase boost, BM25 + trigram-cosine rerank, pagination, optional version filter (`4.4`, `4.5`, …). Optional Algolia DocSearch fast-path. |
-| `fetch_moodle_page(url)` | Pull a single page in full — body text + headings. Rejects off-host URLs, non-http schemes, and path traversal. |
-| `get_hooks_api_listeners()` | Surface the core Hooks API index + detected hook classes. |
-| `get_capability_docs(component?)` | Access API lookup with a `RISK_*` quick-reference card; optional component scope. |
-| `lookup_db_xmldb(query)` | Focused XMLDB / database schema search. |
-| `list_plugin_types()` | Table of every Moodle plugin type with one-line hints + docs URL. |
-| `get_version_info()` | Current Moodle versions parsed from `/general/releases`. |
-| `search_tracker(query, limit=5, affects_version?, fix_version?)` | Issue search against the Moodle tracker (Jira Cloud, `moodle.atlassian.net`), now with version filters. |
-| `list_ws_functions()` | List Moodle Web Services functions available to the configured instance token. Requires `MOODLE_URL` + `MOODLE_TOKEN`. |
-| `list_upcoming_deadlines(days=30, overdue_days=7, limit=50)` | Read-only list of your pending activities (Dashboard timeline): due date, course, activity, link, overdue flag. Requires `MOODLE_URL` + `MOODLE_TOKEN`. |
-| `call_ws_function(function, args)` | Invoke a Moodle WS function against a real instance. SSRF-guarded, function-name allowlisted, refuses private/loopback hosts unless explicitly overridden. |
+| `lookup_php_api(symbol, component?, limit=5)` | **Real PHP signatures + docblocks** from `phpdoc.moodledev.io`. Accepts `has_capability`, `moodle_database::get_records_sql`, `$DB->get_record`, or `core\event\base`. Resolves classes, methods, and global functions. |
+| `search_moodle_docs(query, limit=5, offset=0, version?)` | Search `moodledev.io`. Synonym expansion, quoted-phrase boost, BM25 + trigram-cosine rerank over a widened candidate window, pagination, optional version filter. Optional Algolia DocSearch fast-path. |
+| `fetch_moodle_page(url, offset=0)` | Pull a page in full — body text + headings, chunked so long pages are fully readable. Accepts `moodledev.io`, `docs.moodle.org`, and `phpdoc.moodledev.io`. |
+| `get_hooks_api_listeners()` | Core Hooks API index + detected hook classes. |
+| `get_capability_docs(component?, version?)` | Access API lookup with a `RISK_*` quick-reference card. |
+| `lookup_db_xmldb(query, version?)` | Focused XMLDB / database schema search. |
+| `list_plugin_types()` | Every Moodle plugin type with one-line hints + docs URL. |
 
-Plus MCP **resources** (`moodle://docs/apis/...` for one-click page reads), **prompts** (`moodle-plugin-skeleton`, `moodle-capability-review`, `moodle-hooks-migration`, `explain-capability`, `find-endpoint`, `explain-plugin-type`, `xmldb-upgrade`, `diagnose-mdl`), **tool annotations** (`readOnlyHint`, `destructiveHint`) for client safety, and **progress notifications** during multi-fetch searches.
+### Versions & the tracker
 
-No API keys required for docs. Pulls the public sitemap, caches it on disk (`~/.cache/moodle-mcp/`), scores against your query, fetches top pages concurrently with retry + conditional GET + `Retry-After` header respect.
+| Tool | Purpose |
+|------|---------|
+| `get_version_info()` | Full support matrix — release status, release date, when bug-fix and security support end, and whether each version is still supported **today**. Answers "is 4.4 EOL?" and "what should `$plugin->requires` be?" |
+| `get_tracker_issue(issue_key, include_comments=True)` | One issue by key, with description, fix versions, and recent comments. Exact — use it whenever you know the MDL number. |
+| `search_tracker(query, limit=5, affects_version?, fix_version?)` | Free-text issue search against the Moodle tracker (`moodle.atlassian.net`, formerly `tracker.moodle.org`). |
 
-### Optional environment variables
+### Your live Moodle instance
 
-| Variable | Purpose |
-|----------|---------|
-| `MOODLE_URL` | Base URL of a real Moodle instance (https). Enables WS tools. |
-| `MOODLE_TOKEN` | WS token for that instance. |
-| `MOODLE_WS_ALLOW_INSECURE` | Set to `1` to permit `http://` or private/loopback hosts (local dev only). |
-| `MOODLE_DOCS_ALGOLIA_APP_ID` | Algolia DocSearch app ID. Enables higher-precision recall over sitemap BM25. |
-| `MOODLE_DOCS_ALGOLIA_API_KEY` | Algolia public search key. |
-| `MOODLE_DOCS_ALGOLIA_INDEX` | Index name (default: `moodledev`). |
+| Tool | Purpose |
+|------|---------|
+| `list_ws_functions(name_contains?, limit=100)` | Web Services functions available to your token, flagging which ones write. |
+| `list_upcoming_deadlines(days=30, overdue_days=7, limit=50)` | Your pending activities (Dashboard timeline): due date, course, activity, link, overdue flag. Read-only. |
+| `call_ws_function(function, args)` | Invoke a WS function against a real instance. **Read-only by default** — see below. |
 
-## CLI
+Plus MCP **resources** (`moodle://docs/apis/...`), ten **prompts**
+(`moodle-plugin-skeleton`, `explain-php-api`, `check-version-support`,
+`diagnose-mdl`, `xmldb-upgrade`, `explain-capability`, `find-endpoint`,
+`explain-plugin-type`, `moodle-capability-review`, `moodle-hooks-migration`),
+**tool annotations** (`readOnlyHint`, `destructiveHint`), **structured tool
+output** (`structuredContent`, so clients get machine-readable data without
+paying for a duplicate JSON blob), and **progress notifications**.
 
-```bash
-moodle-mcp --version
-moodle-mcp --check        # diagnostic: fetch sitemap + sample page, exit
-moodle-mcp --log-level DEBUG
-```
-
-## Docker
-
-```bash
-docker build -t moodle-mcp .
-docker run --rm -i moodle-mcp
-```
+No API keys required for docs. Pulls the public sitemap, caches it on disk
+(`~/.cache/moodle-mcp/`, size-capped), fetches pages concurrently with retry,
+conditional GET, and `Retry-After` support.
 
 ## Install
-
-### From PyPI (once published)
 
 ```bash
 pipx install moodle-mcp
 ```
 
-### From source
+> Not on PyPI until the `v0.4.0` tag is pushed — the release workflow publishes
+> it. Until then, install from source:
 
 ```bash
 git clone https://github.com/SaadRahman01/moodle-mcp
@@ -88,7 +103,12 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
 }
 ```
 
-Restart Claude Desktop. Ask: *"Search the Moodle docs for how to add a capability."*
+Restart Claude Desktop, then try one of these:
+
+- *"What arguments does `moodle_database::get_records_sql` take?"*
+- *"Is Moodle 4.4 still supported? What should my plugin require?"*
+- *"Scaffold a `local_helloworld` plugin, citing the docs page for each file."*
+- *"Triage MDL-79999 for me."*
 
 ### Claude Code
 
@@ -122,39 +142,169 @@ mcpServers:
 
 Spawn `moodle-mcp` as a stdio MCP server. No extra arguments required.
 
+## Connect it to your own Moodle site
+
+This is the part no other Moodle tooling gives you: your assistant can query a
+real instance — list courses, inspect enrolments, check what your new external
+function actually returns.
+
+**1. Create a token in Moodle.** As an admin:
+
+- *Site administration → Server → Web services → Overview* and follow the steps
+  to enable web services and the REST protocol.
+- *Site administration → Server → Web services → Manage tokens → Create token*.
+  Pick a user whose permissions you are comfortable exposing — the token can do
+  exactly what that user can do, and no more.
+
+**2. Point the server at it:**
+
+```json
+{
+  "mcpServers": {
+    "moodle": {
+      "command": "moodle-mcp",
+      "env": {
+        "MOODLE_URL": "https://moodle.example.edu",
+        "MOODLE_TOKEN": "your-token-here"
+      }
+    }
+  }
+}
+```
+
+**3. Ask for things:**
+
+- *"List the Web Services functions on my instance that mention quiz."*
+- *"Fetch course 42 from my Moodle and show me its sections."*
+- *"Call my new `local_foo_get_items` function and show the return shape."*
+
+### Writes are off by default
+
+`call_ws_function` refuses anything that is not recognisably a read
+(`*_get_*`, `*_search_*`, `core_webservice_get_site_info`, …). Pointing an AI
+assistant at a live LMS should not be able to mutate it because of a
+misunderstanding.
+
+To allow more, choose the narrowest option that works:
+
+| Setting | Effect |
+|---------|--------|
+| *(default)* | Read-only. Writes are refused before any request is sent. |
+| `MOODLE_WS_ALLOWLIST=core_course_get_courses,core_user_create_users` | Only these functions, reads included. Authoritative — the safest way to grant one specific write. |
+| `MOODLE_WS_ALLOW_WRITES=1` | Any function the token can call. Use on a dev site. |
+
+The server also refuses `http://` and any host resolving to a private,
+loopback, or cloud-metadata address, and pins the validated IP for the actual
+request so a rebinding resolver cannot redirect it. Override for local
+development with `MOODLE_WS_ALLOW_INSECURE=1`.
+
+### Environment variables
+
+All optional — the documentation tools need no configuration at all.
+
+| Variable | Purpose |
+|----------|---------|
+| `MOODLE_URL` | Base URL of a real Moodle instance (https). Enables the WS tools. |
+| `MOODLE_TOKEN` | WS token for that instance. |
+| `MOODLE_WS_ALLOWLIST` | Comma-separated function names. When set, only these may be called. |
+| `MOODLE_WS_ALLOW_WRITES` | `1` to permit non-read functions. Off by default. |
+| `MOODLE_WS_ALLOW_INSECURE` | `1` to permit `http://` or private/loopback hosts (local dev only). |
+| `MOODLE_DOCS_ALGOLIA_APP_ID` | Algolia DocSearch app ID. Higher-precision recall than sitemap BM25. |
+| `MOODLE_DOCS_ALGOLIA_API_KEY` | Algolia public search key. |
+| `MOODLE_DOCS_ALGOLIA_INDEX` | Index name (default: `moodledev`). |
+| `MOODLE_MCP_PAGE_TTL` | Page cache TTL in seconds (default 86400). |
+| `MOODLE_MCP_SITEMAP_TTL` | Sitemap cache TTL (default 86400). |
+| `MOODLE_MCP_PHPDOC_TTL` | phpdoc index TTL (default 604800 — it changes only on a docs rebuild). |
+| `MOODLE_MCP_CACHE_MAX_BYTES` | Disk cache ceiling (default 256 MB). Oldest entries evicted first. |
+| `MOODLE_MCP_RERANK_FETCH_MAX` | Pages fetched per search for reranking (default 12). |
+| `MOODLE_MCP_MAX_CONCURRENT` | Fetch concurrency (default 6). |
+| `MOODLE_MCP_TIMEOUT` | HTTP timeout in seconds (default 15). |
+
+## CLI
+
+```bash
+moodle-mcp                    # stdio MCP server (what editors spawn)
+moodle-mcp --version
+moodle-mcp --check            # diagnostic: fetch sitemap + sample page, exit
+moodle-mcp --clear-cache
+moodle-mcp --log-level DEBUG
+```
+
+### Serving over HTTP
+
+One instance can back a whole team instead of a per-editor install:
+
+```bash
+moodle-mcp --http --host 0.0.0.0 --port 8765
+```
+
+Clients connect to `http://your-host:8765/mcp` (with or without a trailing
+slash — both are served directly, no redirect). The server needs `uvicorn`,
+which the MCP SDK already installs; `pip install 'moodle-mcp[http]'` pins it
+explicitly if you would rather not rely on that.
+
+There is no authentication layer — run it behind whatever your network
+already trusts.
+
+## Docker
+
+```bash
+docker build -t moodle-mcp .
+docker run --rm -i moodle-mcp
+```
+
 ## How it works
+
+`search_moodle_docs` — no external search index, no API key:
 
 ```
    query
      │
+     ├── synonym expansion (cap→capability, ws→webservice, hook↔listener)
      ▼
-┌─────────────────────────────────────────┐
-│  fetch sitemap.xml  (cached per session)│
-└─────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│  sitemap.xml → slug/title BM25          (disk-cached)    │
+│  …or Algolia DocSearch when credentials are configured   │
+└──────────────────────────────────────────────────────────┘
+     │  candidate window (wider than the requested limit)
+     ▼
+┌──────────────────────────────────────────────────────────┐
+│  fetch candidates concurrently → extract main text       │
+│  conditional GET · retry · Retry-After honoured          │
+└──────────────────────────────────────────────────────────┘
      │
      ▼
-┌─────────────────────────────────────────┐
-│  score URLs by slug-token overlap       │
-└─────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│  trigram-cosine rerank + heading/phrase bonuses          │
+│  then slice to offset:limit                              │
+└──────────────────────────────────────────────────────────┘
      │
      ▼
-┌─────────────────────────────────────────┐
-│  fetch top N pages → extract main text  │
-└─────────────────────────────────────────┘
-     │
-     ▼
-   markdown bundle (title, URL, excerpt)
+   markdown + structuredContent
 ```
 
-No external search index. No API key. The only network dependency is `https://moodledev.io` being reachable.
+The rerank stage sees a window wider than `limit`, so a page the lexical stage
+ranked below the cut can still win — which is where most of the relevance comes
+from.
+
+`lookup_php_api` works differently, because `phpdoc.moodledev.io` is Doxygen
+output with content-hashed URLs (`d3/d6e/classmoodle__database.html`) that
+cannot be derived from a symbol name. It reads the two plain-HTML indexes
+Doxygen does publish — `classes.html` and `functions_func_<letter>.html` —
+caches them for a week, and extracts the `memproto`/`memdoc` block for the
+matched member. Moodle's *global* functions appear in neither index; they are
+rendered only on their component's group page, so those are resolved via a
+group map derived once from the crawl index and cached.
+
+Only network dependencies: `moodledev.io`, `phpdoc.moodledev.io`, and
+`moodle.atlassian.net` (the Moodle tracker).
 
 ## Roadmap
 
 - `lookup_capability(name)` — resolve capability → metadata + risk bitmask
-- `lookup_hook(name)` — Hooks API 4.4+ listener signatures
 - `validate_version_php(path)` — local lint
-- `lookup_db_field(table, column)` — XMLDB metadata
-- Algolia DocSearch fast-path (when available)
+- Deprecation lookup — "what replaced this in 4.5?"
+- Per-release phpdoc trees, if upstream ever publishes them (only `main` exists today)
 
 Vote / request: [open an issue](https://github.com/SaadRahman01/moodle-mcp/issues).
 
