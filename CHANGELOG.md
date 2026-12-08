@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `get_version_info`: "Current LTS" no longer names an LTS whose release date
+  is still in the future (new `pick_current_lts()` helper).
+- `get_version_info` fallback parser now detects LTS rows rendered as
+  `5.3 (LTS)` without a "Moodle" prefix, instead of reporting `lts: false`.
+
 ## [0.4.0] — 2026-08-17
 
 ### Added
