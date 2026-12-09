@@ -74,7 +74,7 @@ class DiskCache:
 
     def is_fresh(self, entry: CacheEntry, ttl: float | None = None) -> bool:
         max_age = ttl if ttl is not None else self.default_ttl
-        return (time.time() - entry.fetched_at) <= max_age
+        return (time.time() - entry.fetched_at) < max_age
 
     def set(
         self,
