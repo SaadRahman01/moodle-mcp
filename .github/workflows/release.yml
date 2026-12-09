@@ -31,10 +31,19 @@ jobs:
       - name: Publish to PyPI
         if: ${{ vars.PUBLISH_TO_PYPI == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
 
       - name: Publish to MCP Registry
         if: ${{ vars.PUBLISH_TO_PYPI == 'true' && vars.PUBLISH_TO_MCP_REGISTRY == 'true' }}
         run: |
+          name=$(python3 -c "import json; print(json.load(open('server.json'))['name'])")
+          version=$(python3 -c "import json; print(json.load(open('server.json'))['version'])")
+          if curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=${name}" \
+              | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if any(s['server']['name']=='${name}' and s['server']['version']=='${version}' for s in d.get('servers', [])) else 1)"; then
+            echo "${name}@${version} is already in the MCP Registry; skipping."
+            exit 0
+          fi
           curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
