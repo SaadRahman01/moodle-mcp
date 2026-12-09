@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-09
+
+### Fixed
+
+- Cache: an entry with `ttl=0` could count as fresh when written and read in
+  the same clock tick (seen on Windows). A zero TTL now always revalidates.
+- Release workflow can be re-run: skips the MCP Registry publish when the
+  version is already listed, and passes `skip-existing` to the PyPI upload.
+
 ### Changed
 
 - **PyPI package renamed to `moodle-devtools-mcp`.** `moodle-mcp` on PyPI is an
