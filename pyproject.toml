@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "moodle-devtools-mcp"
-version = "0.4.0"
+version = "0.4.1"
 description = "Model Context Protocol server for Moodle development — real PHP API signatures, moodledev.io docs, tracker issues, and live Moodle instance access from Claude, Cursor, Continue, or any MCP client."
 readme = "README.md"
 license = { text = "MIT" }
